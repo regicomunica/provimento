@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Provimento 205/2021 - Comunica SEM FIO</title>
+    <!-- Carrega o Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carrega a fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Carrega Font Awesome para ícones (como o do WhatsApp) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Define a fonte Inter como padrão */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Define a cor amarela personalizada baseada na sua imagem */
+        .bg-csf-yellow {
+            background-color: #fec900; /* Cor exata da imagem */
+        }
+        .text-csf-yellow {
+            color: #fec900;
+        }
+        .border-csf-yellow {
+            border-color: #fec900;
+        }
+        /* Estilo para botões de resposta */
+        .answer-btn {
+            transition: all 0.2s ease-in-out;
+            transform: scale(1);
+        }
+        .answer-btn:hover {
+            transform: scale(1.03);
+        }
+        /* Classes para feedback visual */
+        .correct-answer {
+            background-color: #22c55e !important; /* Verde - Correto */
+            color: white !important;
+            border-color: #16a34a !important;
+        }
+        .wrong-answer {
+            background-color: #ef4444 !important; /* Vermelho - Incorreto */
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .disabled-btn {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        /* Animação suave para o logo */
+        .logo-container img {
+            max-height: 60px; /* Tamanho sutil */
+            width: auto;
+        }
+    </style>
+</head>
+<body class="bg-csf-yellow min-h-screen flex items-center justify-center p-4">
+
+    <!-- Card Principal do Quiz -->
+    <div id="quiz-container" class="bg-white p-6 md:p-10 rounded-2xl shadow-2xl w-full max-w-2xl text-center relative overflow-hidden">
+        
+        <!-- Logo Sutil no Topo -->
+        <div class="logo-container flex justify-center mb-6">
+            <!-- Tenta carregar a imagem, se falhar mostra o texto estilizado -->
+            <img src="https://comunicasemfio.com.br/wp-content/uploads/2025/10/Consulting-Firm-Logo-with-Blue-Grey-Scheme-150x150.png" alt="Logo Comunica SEM FIO" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='block';">
+            <h1 id="fallback-logo" class="hidden text-2xl font-black text-black uppercase tracking-tighter border-b-4 border-black inline-block transform -rotate-2">
+                COMUNICA <span class="text-gray-600">SEM FIO</span>
+            </h1>
+        </div>
+
+        <!-- 1. Tela Inicial -->
+        <div id="start-screen">
+            <h2 class="text-4xl font-bold text-black mt-2">Quiz: Provimento 205/2021</h2>
+            <p class="text-gray-600 mt-4 text-lg leading-relaxed">
+                Você sabe o que pode e o que não pode no marketing jurídico?<br>
+                Teste seu conhecimento agora.
+            </p>
+            <button id="start-btn" class="w-full md:w-auto mt-8 bg-black text-white font-bold text-lg py-3 px-12 rounded-lg shadow-md transition-transform transform hover:scale-105 border-2 border-black hover:bg-white hover:text-black">
+                COMEÇAR O DESAFIO
+            </button>
+        </div>
+
+        <!-- 2. Tela do Quiz (Oculta) -->
+        <div id="quiz-screen" class="hidden">
+            <!-- Barra de Progresso -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-black h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Cabeçalho da Questão -->
+            <p class="text-sm font-semibold text-gray-500 uppercase tracking-widest">
+                QUESTÃO <span id="question-number">1</span> DE <span id="total-questions"></span>
+            </p>
+            <!-- Texto da Questão -->
+            <h3 id="question-text" class="text-2xl font-bold text-black my-6 min-h-[80px] flex items-center justify-center"></h3>
+            
+            <!-- Botões de Resposta -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="btn-yes" class="answer-btn bg-white border-2 border-black text-black font-bold text-lg py-4 px-6 rounded-lg shadow-sm hover:shadow-md">
+                    <i class="fas fa-check mr-2 text-green-600"></i> PERMITIDO
+                </button>
+                <button id="btn-no" class="answer-btn bg-white border-2 border-black text-black font-bold text-lg py-4 px-6 rounded-lg shadow-sm hover:shadow-md">
+                    <i class="fas fa-times mr-2 text-red-600"></i> NÃO PERMITIDO
+                </button>
+            </div>
+            
+            <!-- Área de Feedback (Oculta) -->
+            <div id="feedback-area" class="hidden mt-6 text-left p-4 rounded-lg bg-gray-50 border-l-4 border-black animate-fade-in">
+                <p class="font-bold text-black text-sm uppercase mb-1">Explicação:</p>
+                <p id="feedback-text" class="text-gray-800 text-base"></p>
+            </div>
+            
+            <!-- Botão de Próxima (Oculto) -->
+            <button id="next-btn" class="hidden w-full md:w-auto mt-6 bg-csf-yellow text-black font-bold text-lg py-3 px-12 rounded-lg shadow-md transition-transform transform hover:scale-105 border-2 border-black">
+                PRÓXIMA <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+        <!-- 3. Tela de Resultados (Oculta) -->
+        <div id="result-screen" class="hidden">
+            <h2 class="text-3xl font-bold text-black">Resultado Final</h2>
+            
+            <!-- Pontuação -->
+            <div class="my-6">
+                <span class="text-gray-600 text-lg block">Seu aproveitamento:</span>
+                <h3 id="score-text" class="text-6xl font-black text-black"></h3>
+                <p id="result-message" class="text-lg text-gray-800 font-medium mt-2"></p>
+            </div>
+
+            <!-- CTA Personalizado (Box de Destaque) -->
+            <div class="bg-black text-white p-6 rounded-xl mt-8 shadow-lg transform transition-all hover:scale-[1.02]">
+                <div class="mb-4">
+                    <i class="fas fa-lightbulb text-csf-yellow text-4xl mb-2"></i>
+                    <p class="text-xl font-bold leading-snug">
+                        Melhor do que pontuar bem no QUIZ é ter uma <span class="text-csf-yellow">comunicação estratégica</span> com quem realmente entende!
+                    </p>
+                </div>
+                
+                <a href="https://wa.me/5548991913865?text=Olá%20Reginaldo,%20fiz%20o%20quiz%20do%20Provimento%20e%20gostaria%20de%20falar%20sobre%20minha%20estratégia." 
+                   target="_blank" 
+                   class="inline-block w-full bg-csf-yellow text-black font-bold text-lg py-3 px-6 rounded-lg hover:bg-white transition-colors duration-300">
+                    <i class="fab fa-whatsapp mr-2"></i> Fale com Reginaldo Osnildo
+                </a>
+                <p class="text-xs text-gray-400 mt-2">48 99191-3865</p>
+            </div>
+            
+            <!-- Botão de Recomeçar -->
+            <button id="restart-btn" class="mt-6 text-gray-500 hover:text-black font-semibold underline text-sm">
+                Refazer o Quiz
+            </button>
+        </div>
+
+        <!-- Rodapé com Branding -->
+        <div class="mt-8 pt-4 border-t border-gray-100 text-center text-xs text-gray-400">
+            <p>Comunica SEM FIO &copy; 2025</p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. DEFINIÇÃO DAS PERGUNTAS ---
+        const quizData = [
+            {
+                question: "Anunciar 'Preços especiais' ou 'Descontos' nos honorários para atrair clientes.",
+                answer: false, 
+                explanation: "Isso é mercantilização. O Art. 3º veda referência a valores ou descontos como forma de captação."
+            },
+            {
+                question: "Usar Google Ads (links patrocinados) para aparecer em buscas de potenciais clientes.",
+                answer: true, 
+                explanation: "Permitido! O Anexo Único autoriza a compra de palavras-chave quando responsiva a uma busca do usuário."
+            },
+            {
+                question: "Utilizar expressões como 'O melhor advogado da cidade' ou 'Resultados garantidos'.",
+                answer: false, 
+                explanation: "Vedado. O Art. 3º proíbe expressões de autoengrandecimento, persuasivas ou promessa de resultados."
+            },
+            {
+                question: "Manter um blog ou site com artigos jurídicos informativos.",
+                answer: true, 
+                explanation: "Permitido e recomendado. É o 'Marketing de Conteúdos Jurídicos' previsto no Art. 2º e Art. 4º."
+            },
+            {
+                question: "Entregar panfletos do escritório na saída de fóruns ou delegacias.",
+                answer: false, 
+                explanation: "Vedado. O Art. 3º proíbe a distribuição indiscriminada de material em locais públicos."
+            },
+            {
+                question: "Postar foto ostentando carro de luxo com a legenda 'Advocacia de Sucesso'.",
+                answer: false, 
+                explanation: "Vedado. O Art. 6º proíbe ostentação de bens (relativos ou não à profissão) em qualquer publicidade."
+            },
+            {
+                question: "Fazer 'Lives' no Instagram debatendo temas jurídicos atuais.",
+                answer: true, 
+                explanation: "Permitido, desde que tenha caráter informativo e sem oferecer serviços diretamente (Art. 5º)."
+            },
+            {
+                question: "Divulgar uma lista com o nome dos seus clientes famosos para gerar autoridade.",
+                answer: false, 
+                explanation: "Vedado. O sigilo profissional deve ser respeitado, e o uso de casos concretos para oferta é proibido."
+            },
+            {
+                question: "Pagar para figurar em um prêmio de 'Melhores do Ano' (The Best).",
+                answer: false, 
+                explanation: "Vedado. O Art. 5º proíbe pagamento ou patrocínio para receber premiações ou rankings."
+            },
+            {
+                question: "Usar Chatbot no site para triagem inicial e agendamento.",
+                answer: true, 
+                explanation: "Permitido para facilitar a comunicação, desde que não substitua a consultoria jurídica do advogado."
+            }
+        ];
+
+        // --- 2. REFERÊNCIAS AOS ELEMENTOS DOM ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const btnYes = document.getElementById('btn-yes');
+        const btnNo = document.getElementById('btn-no');
+
+        const questionNumberEl = document.getElementById('question-number');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const questionTextEl = document.getElementById('question-text');
+        const progressBar = document.getElementById('progress-bar');
+
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackTextEl = document.getElementById('feedback-text');
+
+        const scoreTextEl = document.getElementById('score-text');
+        const resultMessageEl = document.getElementById('result-message');
+
+        // --- 3. ESTADO DO QUIZ ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // --- 4. FUNÇÕES DO QUIZ ---
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            totalQuestionsEl.textContent = quizData.length;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            feedbackArea.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Reset estilos
+            resetButtonStyles(btnYes);
+            resetButtonStyles(btnNo);
+            
+            // Habilita
+            btnYes.disabled = false;
+            btnNo.disabled = false;
+
+            // Atualiza Barra de Progresso
+            const progress = ((currentQuestionIndex) / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Dados da questão
+            const question = quizData[currentQuestionIndex];
+            questionNumberEl.textContent = currentQuestionIndex + 1;
+            questionTextEl.textContent = question.question;
+        }
+
+        function resetButtonStyles(btn) {
+            btn.classList.remove('correct-answer', 'wrong-answer', 'disabled-btn', 'opacity-50', 'bg-black', 'text-white');
+            btn.classList.add('bg-white', 'text-black');
+            // Remove inline styles if any
+            btn.style.backgroundColor = '';
+            btn.style.color = '';
+            btn.style.borderColor = '';
+        }
+
+        function selectAnswer(userAnswer) {
+            btnYes.disabled = true;
+            btnNo.disabled = true;
+            btnYes.classList.add('disabled-btn');
+            btnNo.classList.add('disabled-btn');
+
+            const question = quizData[currentQuestionIndex];
+            const isCorrect = (userAnswer === question.answer);
+
+            if (isCorrect) {
+                score++;
+                if (userAnswer === true) {
+                    highlightButton(btnYes, true);
+                    dimButton(btnNo);
+                } else {
+                    highlightButton(btnNo, true);
+                    dimButton(btnYes);
+                }
+            } else {
+                if (userAnswer === true) {
+                    highlightButton(btnYes, false);
+                    highlightButton(btnNo, true); // Mostra qual era a certa
+                } else {
+                    highlightButton(btnNo, false);
+                    highlightButton(btnYes, true); // Mostra qual era a certa
+                }
+            }
+
+            feedbackTextEl.textContent = question.explanation;
+            feedbackArea.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function highlightButton(btn, isCorrect) {
+            btn.classList.remove('bg-white', 'text-black');
+            if (isCorrect) {
+                btn.classList.add('correct-answer');
+            } else {
+                btn.classList.add('wrong-answer');
+            }
+        }
+
+        function dimButton(btn) {
+            btn.classList.add('opacity-50');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const percentage = Math.round((score / quizData.length) * 100);
+            scoreTextEl.textContent = `${percentage}%`;
+
+            // Texto de feedback da pontuação (separado do CTA principal)
+            let message = "";
+            if (percentage === 100) {
+                message = "Impecável! Você domina as regras.";
+            } else if (percentage >= 70) {
+                message = "Muito bom! Tem um ótimo conhecimento.";
+            } else if (percentage >= 50) {
+                message = "Bom, mas atenção aos detalhes.";
+            } else {
+                message = "Hora de revisar o Provimento 205.";
+            }
+            resultMessageEl.textContent = message;
+        }
+
+        // --- 5. EVENT LISTENERS ---
+        startBtn.addEventListener('click', startQuiz);
+        restartBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+
+        btnYes.addEventListener('click', () => selectAnswer(true));
+        btnNo.addEventListener('click', () => selectAnswer(false));
+
+    </script>
+
+</body>
+</html>
